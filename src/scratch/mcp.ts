@@ -78,17 +78,17 @@ const mcp = new Hono()
 
     const client = await c.var.db
       .select({
-        clientId: schemas.OAuthApplication.clientId,
-        clientSecret: schemas.OAuthApplication.clientSecret,
-        type: schemas.OAuthApplication.type,
-        redirectUrls: schemas.OAuthApplication.redirectUrls,
-        name: schemas.OAuthApplication.name,
-        icon: schemas.OAuthApplication.icon,
-        metadata: schemas.OAuthApplication.metadata,
-        disabled: schemas.OAuthApplication.disabled,
+        clientId: schemas.OAuthClient.clientId,
+        clientSecret: schemas.OAuthClient.clientSecret,
+        type: schemas.OAuthClient.type,
+        redirectUrls: schemas.OAuthClient.redirectUrls,
+        name: schemas.OAuthClient.name,
+        icon: schemas.OAuthClient.icon,
+        metadata: schemas.OAuthClient.metadata,
+        disabled: schemas.OAuthClient.disabled,
       })
-      .from(schemas.OAuthApplication)
-      .where(eq(schemas.OAuthApplication.clientId, query.client_id))
+      .from(schemas.OAuthClient)
+      .where(eq(schemas.OAuthClient.clientId, query.client_id))
       .limit(1)
       .then(([application]) => {
         if (!application) {
@@ -222,7 +222,7 @@ const mcp = new Hono()
     const body = await c.req.json();
 
     await c.var.db
-      .insert(schemas.OAuthApplication)
+      .insert(schemas.OAuthClient)
       .values({
         name: body.client_name,
         icon: body.logo_uri,
@@ -364,17 +364,17 @@ const mcp = new Hono()
 
       const client = await c.var.db
         .select({
-          clientId: schemas.OAuthApplication.clientId,
-          clientSecret: schemas.OAuthApplication.clientSecret,
-          type: schemas.OAuthApplication.type,
-          redirectUrls: schemas.OAuthApplication.redirectUrls,
-          name: schemas.OAuthApplication.name,
-          icon: schemas.OAuthApplication.icon,
-          metadata: schemas.OAuthApplication.metadata,
-          disabled: schemas.OAuthApplication.disabled,
+          clientId: schemas.OAuthClient.clientId,
+          clientSecret: schemas.OAuthClient.clientSecret,
+          type: schemas.OAuthClient.type,
+          redirectUrls: schemas.OAuthClient.redirectUrls,
+          name: schemas.OAuthClient.name,
+          icon: schemas.OAuthClient.icon,
+          metadata: schemas.OAuthClient.metadata,
+          disabled: schemas.OAuthClient.disabled,
         })
-        .from(schemas.OAuthApplication)
-        .where(eq(schemas.OAuthApplication.clientId, query.client_id))
+        .from(schemas.OAuthClient)
+        .where(eq(schemas.OAuthClient.clientId, query.client_id))
         .limit(1)
         .then(([application]) => {
           if (!application) {

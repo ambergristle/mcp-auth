@@ -7,21 +7,22 @@ import {
 
 // required
 const metadata = {
-  id: text().primaryKey(),
+  // id: text().primaryKey(),
   createdAt: integer({ mode: 'timestamp' }),
   updatedAt: integer({ mode: 'timestamp' }),
 };
 
 // https://github.com/better-auth/better-auth/blob/5242d82aa8ede7980ebd044cbba5a23a0c5657ce/packages/better-auth/src/plugins/oidc-provider/schema.ts
-export const OAuthApplication = sqliteTable('oauth_applications', {
+export const OAuthClient = sqliteTable('oauth_clients', {
   clientId: text().notNull().unique(), // unique
-  userId: text(),
+  // userId: text(),
   name: text().notNull(),
-  icon: text(),
+  logoURI: text(),
+  authenticationScheme: text().notNull(),
   type: text().notNull(),
   disabled: integer({ mode: 'boolean' }).default(false),
   clientSecret: text().notNull(),
-  redirectUrls: text().notNull(),
+  redirectURIs: text().notNull(),
   metadata: text(), // json?
   ...metadata,
 });
