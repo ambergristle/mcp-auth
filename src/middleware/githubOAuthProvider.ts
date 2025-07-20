@@ -12,12 +12,12 @@ export const githubOAuthProvider = createMiddleware<{
     const {
       GITHUB_CLIENT_ID,
       GITHUB_CLIENT_SECRET,
-    } = env<EnvVars>(c)
+    } = env<EnvVars>(c);
 
     const github = new GitHub(
       GITHUB_CLIENT_ID,
       GITHUB_CLIENT_SECRET,
-      null // redirect uri
+      'http://localhost:3000/login/webhook',
     );
 
     c.set('github', github);

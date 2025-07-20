@@ -1,16 +1,25 @@
 import { Hono } from 'hono';
-import mcp from './scratch/mcp';
-import wellKnown from './scratch/well-known';
+import auth from './auth';
+import { getCurrentSession } from './lib/sessions';
+import { dbProvider } from './middleware/dbProvider';
 
+// todo: csrf :: Origin > Referer
 const app = new Hono()
+  .route('/', auth)
 
-  .get('/', (c) => {
-    console.log(c.req);
-    return c.text('Hello Hono!');
+  .use(dbProvider)
+  .use('*', async (c, next) => {
+    const { session } = await getCurrentSession(c);
+
+    if (!session) {
+      return c.redirect('/login');
+    }
+
+    await next();
   })
 
-  .route('/mcp', mcp)
-
-  .route('/.well-known', wellKnown)
+  .get('/', (c) => {
+    return c.text('index');
+  })
 
 export default app;
