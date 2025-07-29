@@ -46,19 +46,19 @@ export const AccessTokens = sqliteTable('access_tokens', {
 
 export type Client = typeof Clients.$inferSelect;
 export const Clients = sqliteTable('clients', {
-  clientId: text().primaryKey(),
-  redirectUris: text().notNull(),
-
-  scope: text(),
-
+  id: text().primaryKey(),
+  clientId: text().notNull(),
   // userId: text(),
-  name: text(), // required?
+  name: text(),
   logoUri: text(),
   type: text().notNull(),
+  redirectUris: text().notNull(),
+  scope: text(),
   authenticationScheme: text().notNull(),
-  clientSecret: text(), // hash?
+  clientSecret: text(),
   disabled: integer({ mode: 'boolean' }).default(false),
   metadata: text(), // json?
+  ...metadata,
 });
 
 export const VerificationCodes = sqliteTable('verification_codes', {
@@ -66,21 +66,5 @@ export const VerificationCodes = sqliteTable('verification_codes', {
   code: text().notNull(),
   value: text().notNull(),
   expiresAt: integer({ mode: 'timestamp' }).notNull(),
+  ...metadata,
 });
-
-// redirect_uris: z.ZodEffects<z.ZodArray<z.ZodString, "many">, string[], string[]>;
-// token_endpoint_auth_method: z.ZodOptional<z.ZodString>;
-// grant_types: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
-// response_types: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
-// client_name: z.ZodOptional<z.ZodString>;
-// client_uri: z.ZodOptional<z.ZodString>;
-// logo_uri: z.ZodOptional<z.ZodString>;
-// scope: z.ZodOptional<z.ZodString>;
-// contacts: z.ZodOptional<z.ZodArray<z.ZodString, "many">>;
-// tos_uri: z.ZodOptional<z.ZodString>;
-// policy_uri: z.ZodOptional<z.ZodString>;
-// jwks_uri: z.ZodOptional<z.ZodString>;
-// jwks: z.ZodOptional<z.ZodAny>;
-// software_id: z.ZodOptional<z.ZodString>;
-// software_version: z.ZodOptional<z.ZodString>;
-// software_statement: z.ZodOptional<z.ZodString>;
