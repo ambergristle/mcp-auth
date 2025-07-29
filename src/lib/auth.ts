@@ -1,3 +1,4 @@
+import { encodeBase64urlNoPadding } from "@oslojs/encoding";
 
 /**
  * @see https://lucia-auth.com/sessions/basic#generating-ids-and-secrets
@@ -14,4 +15,15 @@ export const generateSecureRandomString = (length: number) => {
   }
 
   return result;
+}
+
+/**
+ * @see https://www.rfc-editor.org/rfc/rfc7636#section-4.6
+ * @param verifier 
+ * @returns 
+ */
+export const hashCodeVerifier = async (verifier: string): Promise<string> => {
+  const bytes = new TextEncoder().encode(verifier)
+  const hashBuffer = await crypto.subtle.digest('SHA-256', bytes);
+  return encodeBase64urlNoPadding(new Uint8Array(hashBuffer));
 }

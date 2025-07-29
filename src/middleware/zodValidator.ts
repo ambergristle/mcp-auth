@@ -10,7 +10,10 @@ export const zodValidator = <
     const result = await schema.safeParseAsync(value);
 
     if (!result.success) {
-      throw new Error();
+      console.log(result.error.issues)
+      throw new Error('Invalid Request', {
+        cause: result.error.issues,
+      });
     }
 
     return result.data;

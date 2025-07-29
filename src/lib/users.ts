@@ -7,7 +7,6 @@ export const createUser = async (
   db: DatabaseClient,
   userData: Omit<User, 'id'>,
 ): Promise<User> => {
-  // todo: is this sufficiently unique?
   const id = generateSecureRandomString(24);
 
   const [user] = await db
@@ -16,7 +15,7 @@ export const createUser = async (
       id,
       username: userData.username,
       provider: userData.provider,
-      providerID: userData.providerID,
+      providerId: userData.providerId,
     })
     .returning();
 
@@ -27,14 +26,14 @@ export const createUser = async (
   return user;
 }
 
-export const getUserWithProviderID = async (
+export const getUserWithProviderId = async (
   db: DatabaseClient,
-  providerID: string,
+  providerId: string,
 ): Promise<User | null> => {
   const [user] = await db
     .select()
     .from(Users)
-    .where(eq(Users.providerID, providerID))
+    .where(eq(Users.providerId, providerId))
 
   if (!user) {
     return null;

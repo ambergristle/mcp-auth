@@ -1,6 +1,6 @@
 import type { Context } from "hono";
 import { getCookie, setCookie } from "hono/cookie";
-import { isProduction } from "./request";
+import { isProduction } from "../request";
 
 const OAUTH_STATE_COOKIE_NAME = 'oauth_state';
 

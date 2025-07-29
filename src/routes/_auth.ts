@@ -1,12 +1,12 @@
 import {  generateState, OAuth2Tokens } from 'arctic';
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { githubOAuthProvider } from './middleware/githubOAuthProvider';
-import { zodValidator } from './middleware/zodValidator';
-import { createUser, getUserWithProviderID } from './lib/users';
-import { dbProvider } from './middleware/dbProvider';
-import { createSession, deleteSession, deleteSessionTokenCookie, getCurrentSession, setSessionTokenCookie } from './lib/sessions';
-import { deleteOAuthStateCookie, getOAuthStateCookie, setOAuthStateCookie } from './lib/oauth';
+import { githubOAuthProvider } from '../middleware/githubOAuthProvider';
+import { zodValidator } from '../middleware/zodValidator';
+import { createUser, getUserWithProviderId } from '../lib/users';
+import { dbProvider } from '../middleware/dbProvider';
+import { createSession, deleteSession, deleteSessionTokenCookie, getCurrentSession, setSessionTokenCookie } from '../lib/sessions';
+import { deleteOAuthStateCookie, getOAuthStateCookie, setOAuthStateCookie } from '../lib/oauth';
 
 // https://thecopenhagenbook.com/oauth
 
@@ -76,7 +76,7 @@ const auth = new Hono()
       } = await githubUserResponse.json();
 
       // todo: consolidate?
-      const user = await getUserWithProviderID(c.var.db, githubUserId);
+      const user = await getUserWithProviderId(c.var.db, githubUserId);
       if (user !== null) {
         // generateSessionToken
         const session = await createSession(c.var.db, user.id);
