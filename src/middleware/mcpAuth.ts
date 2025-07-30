@@ -1,4 +1,7 @@
 import { createMiddleware } from 'hono/factory';
+import { AccessTokens } from '../db/schema';
+import { eq } from 'drizzle-orm';
+import { DatabaseClient } from '../db/types';
 
 // todo: resource identifier
 // https://www.rfc-editor.org/rfc/rfc8707.html
@@ -7,10 +10,16 @@ type AuthorizationOptions = {
   requiredScopes: string[];
 }
 
+type AuthEnv = {
+  Variables: {
+    db: DatabaseClient;
+  }
+}
+
 export const mcpAuth = ({
   requiredScopes
 }: AuthorizationOptions) => {
-  return createMiddleware(async (c, next) => {
+  return createMiddleware<AuthEnv>(async (c, next) => {
     
     try {
       const authorization = c.req.header('Authorization');
@@ -23,14 +32,29 @@ export const mcpAuth = ({
         throw new Error('invalid authorization header format');
       }
 
-      // verify token
-      const info: {
-        token: string;
-        clientId: string;
-        scopes: string[];
-        expiresAt?: number; // seconds
-        // resource?: string/URL
-      } = {};
+      const info = await c.var.db
+        .select({
+          clientId: AccessTokens.clientId,
+          token: AccessTokens.accessToken,
+          expiresAt: AccessTokens.accessTokenExpiresAt,
+          scopes: AccessTokens.scope,
+        })
+        .from(AccessTokens)
+        .where(eq(AccessTokens.accessToken, token))
+        .limit(1)
+        .then(([result]) => {
+          if (!result) {
+            return null;
+          }
+          return {
+            ...result,
+            scopes: result.scopes.split(' '),
+          };
+        });
+
+      if (!info) {
+        throw new Error('invalid access token');
+      }
 
       if (requiredScopes.length) {
         const hasAllScopes = requiredScopes.every((scope) => {
