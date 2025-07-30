@@ -62,6 +62,7 @@ type TokenErrorCode =
   | 'unauthorized_client' // client cant use grant type
   | 'unsupported_grant_type' // grant type unsupported
   | 'invalid_scope' // scope is invalid, malformed, or exceeds client permissions
+  | 'server_error'
 
 type TokenErrorParams = {
   code: TokenErrorCode;
@@ -82,10 +83,12 @@ export class TokenError implements TokenErrorParams {
   }
 
   static json(c: Context, params: TokenErrorParams) {
-    // todo: server error?
-    const status = params.code === 'invalid_client' ? 401 : 400;
+    const status = params.code === 'invalid_client' 
+      ? 401 
+      : params.code === 'server_error'
+        ? 500
+        : 400;
 
-    // todo: bake-in error?
     if (params.header) {
       c.header('WWW-Authenticate', 'Basic');
     }
@@ -109,6 +112,7 @@ type RegistrationErrorCode =
   | 'invalid_client_metadata'
   | 'invalid_software_statement'
   | 'unapproved_software_statement'
+  | 'server_error'
 
 type RegistrationErrorParams = {
   code: RegistrationErrorCode;
@@ -125,12 +129,12 @@ export class RegistrationError implements RegistrationErrorParams {
   }
 
   static json(c: Context, params: RegistrationErrorParams) {
-    // todo: server error?
+    const status = params.code === 'server_error' ? 500 : 400;
     
     return c.json({
       error: params.code,
       error_description: params.description,
-    }, 400);
+    }, status);
   }
 
   json(c: Context) {
