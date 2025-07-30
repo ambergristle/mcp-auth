@@ -1,56 +1,16 @@
 import { eq } from 'drizzle-orm';
 import { Hono } from 'hono';
-import { z } from 'zod';
-import { $ZodRawIssue } from 'zod/v4/core/errors';
 import { Client as _Client, Clients, VerificationCodes } from '../../db/schema';
 import { generateSecureRandomString } from '../../lib/auth';
 import { AuthorizationError } from '../../lib/errors';
 import { dbProvider } from '../../middleware/dbProvider';
 import { config } from '../../lib/oauth/config';
+import { joinZodErrors, ZAuthorizationRequestParams, ZClientAuthorizationParams } from '../../lib/oauth/schemas';
 
 interface Client extends Omit<_Client, 'redirectUris' | 'metadata'> {
   redirectUris: string[];
   metadata?: Record<string, any>;
 }
-
-const requiredOrInvalid = (issue: $ZodRawIssue) => {
-  return !issue.input
-    ? `${issue.path} is required`
-    : `invalid ${issue.path}`;
-}
-
-const ZClientAuthorizationParams = z.object({
-  client_id: z.string({
-    error: requiredOrInvalid
-  }),
-  // https://datatracker.ietf.org/doc/html/rfc3986#section-6.2.1
-  redirect_uri: z
-    .string({
-      error: 'invalid redirect_uri'
-    })
-    .refine((uri) => URL.canParse(uri), {
-      error: 'redirect_uri must be absolute',
-    })
-    .refine((uri) => uri.startsWith('https'), {
-      error: 'redirect_uri must use https',
-    })
-    .refine((uri) => !uri.includes('#'), {
-      error: 'redirect_uri cannot include fragment',
-    })
-    .optional(),
-});
-
-const ZAuthorizationRequestParams = z.object({
-  // todo: handle exposure to openapi
-  response_type: z.enum(['code', 'token']),
-  // todo: optional?
-  code_challenge: z.string({ error: requiredOrInvalid }),
-  // todo: could be 'plain'; make customizable?
-  code_challenge_method: z.literal('S256', { error: requiredOrInvalid }),
-  scope: z.string({ error: 'invalid scope' }).optional(),
-  // todo: require?
-  state: z.string({ error: 'invalid state' }).optional(),
-});
 
 const authorize = new Hono()
 
@@ -87,7 +47,7 @@ const authorize = new Hono()
       if (!result.success) {
         throw new AuthorizationError(config.baseUrl, {
           code: 'invalid_request',
-          description: result.error.issues.map(({ message }) => message).join(', '),
+          description: joinZodErrors(result.error),
         });
       }
 
@@ -159,7 +119,7 @@ const authorize = new Hono()
       if (!result.success) {
         throw new AuthorizationError(redirectUri, {
           code: 'invalid_request',
-          description: result.error.issues.map(({ message }) => message).join(', '),
+          description: joinZodErrors(result.error),
         });
       }
 

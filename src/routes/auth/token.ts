@@ -1,6 +1,5 @@
 import { eq } from 'drizzle-orm';
 import { Context, Hono } from 'hono';
-import { z } from 'zod';
 import { AccessTokens, Clients, Users, VerificationCodes } from '../../db/schema';
 import { generateSecureRandomString, hashCodeVerifier } from '../../lib/auth';
 import { TokenError } from '../../lib/errors';
@@ -9,27 +8,7 @@ import { decodeBase64 } from '@oslojs/encoding';
 import { DatabaseClient } from '../../db/types';
 import { ZVerificationValue } from '../../lib/mcp/dtos';
 import { config } from '../../lib/oauth/config';
-
-const ZAccessTokenRequestParams = z.object({
-  grant_type: z.literal('authorization_code'),
-  code: z.string(),
-  code_verifier: z.string(),
-  redirect_uri: z.string(), // technically optional if not included in auth
-  client_id: z.string().optional(),
-  // resource?
-});
-
-const ZRefreshTokenRequestParams = z.object({
-  grant_type: z.literal('refresh_token'),
-  refresh_token: z.string()
-  // scope?
-  // resource?
-});
-
-const ZTokenRequestParams = z.discriminatedUnion('grant_type', [
-  ZAccessTokenRequestParams,
-  ZRefreshTokenRequestParams,
-]);
+import { joinZodErrors, ZTokenRequestParams } from '../../lib/oauth/schemas';
 
 const token = new Hono()
 
@@ -57,7 +36,7 @@ const token = new Hono()
       if (!result.success) {
         throw new TokenError({
           code: 'invalid_request',
-          description: result.error.issues.map(({ message }) => message).join(', '),
+          description: joinZodErrors(result.error),
         });
       }
       
@@ -199,7 +178,7 @@ const token = new Hono()
   
               return {
                 ...result,
-                scopes: result.scopes.split(','),
+                scopes: result.scope.split(' '),
               };
             });
 

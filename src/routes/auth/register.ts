@@ -1,59 +1,12 @@
 import { Hono } from 'hono';
 import { dbProvider } from '../../middleware/dbProvider';
-import { z } from 'zod';
 import { generateSecureRandomString } from '../../lib/auth';
 import { zodValidator } from '../../middleware/zodValidator';
 import { Clients } from '../../db/schema';
+import { ZRegistrationRequestData } from '../../lib/oauth/schemas';
+
 
 const ALLOWED_AUTH_METHODS = ['none', 'client_secret_basic'];
-
-const ZRegistrationRequestData = z.object({
-  // todo: abstract redirect uri validation
-  // required since flow(s) require redirects
-  redirect_uris: z.string().array(),
-  // default: client_secret_basic
-  token_endpoint_auth_method: z.enum([
-    'none',
-    'client_secret_post',
-    'client_secret_basic',
-  ]).optional(),
-  // default: authorization_code ONLY
-  grant_types: z.enum([
-    'authorization_code',
-    'implicit',
-    'password',
-    'client_credentials',
-    'refresh_token',
-    'urn:ietf:params:oauth:grant-type:jwt-bearer',
-    'urn:ietf:params:oauth:grant-type:saml2-bearer',
-  ]).array().optional(),
-  // default: code ONLY
-  response_types: z.enum([
-    'code',
-    'token',
-  ]).array().optional(),
-  client_name: z.string().optional(),
-  // todo: validate uri, legit page
-  client_uri: z.string().optional(),
-  // todo: validate uri, legit image
-  logo_uri: z.string().optional(),
-  // can be defaulted
-  scope: z.string().optional(),
-  contacts: z.string().array().optional(),
-  // todo: validate uri, legit page, should be displayed if provided
-  tos_uri: z.string().optional(),
-  // todo: validate uri, legit page, should be displayed if provided
-  policy_uri: z.string().optional(),
-  // todo: validate uri, legit jwk set
-  // preferred over jwks
-  jwks_uri: z.string().optional(),
-  // https://datatracker.ietf.org/doc/html/rfc7517
-  jwks: z.looseObject({}).optional(),
-  software_id: z.string().optional(),
-  software_version: z.string().optional(),
-  software_statement: z.string().optional(),
-  metadata: z.looseObject({}).optional(),
-});
 
 const register = new Hono()
 
@@ -140,12 +93,13 @@ const register = new Hono()
           .insert(Clients)
           .values({
             clientId,
-            // todo: userId: session.userId,
-            name: body.client_name,
-            logoUri: body.logo_uri,
-            type: clientType,
-            authenticationScheme: body.token_endpoint_auth_method ?? 'client_secret_basic',
+            userId: session.userId,
+            name: client.client_name,
+            logoUri: client.logo_uri,
+            scope: client.scope,
             redirectUris: body.redirect_uris.join(', '),
+            type: clientType,
+            authenticationScheme: client.token_endpoint_auth_method,
             ...(clientSecret && { clientSecret }),
             disabled: false,
             metadata: body.metadata ? JSON.stringify(body.metadata) : null,
