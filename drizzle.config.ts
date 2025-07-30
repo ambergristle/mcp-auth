@@ -6,9 +6,9 @@ if (!DATABASE_URL) {
 }
 
 export default defineConfig({
-  dialect: "sqlite",
-  schema: "./src/db/schema.ts",
-  out: "./drizzle/migrations",
+  dialect: 'sqlite',
+  schema: './src/db/schema.ts',
+  out: './drizzle/migrations',
   casing: 'snake_case',
   dbCredentials: {
     url: DATABASE_URL,

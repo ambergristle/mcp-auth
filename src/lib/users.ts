@@ -1,7 +1,7 @@
-import { eq } from "drizzle-orm";
-import { Users, type User } from "../db/schema";
-import { DatabaseClient } from "../db/types";
-import { generateSecureRandomString } from "./auth"
+import { eq } from 'drizzle-orm';
+import { Users, type User } from '../db/schema';
+import { DatabaseClient } from '../db/types';
+import { generateSecureRandomString } from './auth'
 
 export const createUser = async (
   db: DatabaseClient,

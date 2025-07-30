@@ -1,10 +1,10 @@
-import { eq } from "drizzle-orm";
-import type { Context } from "hono";
-import { getCookie, setCookie } from "hono/cookie";
-import { Sessions, Users, type Session, type User} from "../db/schema";
-import type { DatabaseClient } from "../db/types";
-import { generateSecureRandomString } from "./auth"
-import { isProduction } from "./request";
+import { eq } from 'drizzle-orm';
+import type { Context } from 'hono';
+import { getCookie, setCookie } from 'hono/cookie';
+import { Sessions, Users, type Session, type User} from '../db/schema';
+import type { DatabaseClient } from '../db/types';
+import { generateSecureRandomString } from './auth'
+import { isProduction } from './request';
 
 // const generateSessionToken = async (): string => {
 //   const bytes = new Uint8Array(20);

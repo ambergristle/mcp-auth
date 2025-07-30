@@ -5,7 +5,7 @@
 //     return encoding.encodeBase64urlNoPadding(randomValues);
 // }
 
-import { encodeJWT } from "@oslojs/jwt";
+import { encodeJWT } from '@oslojs/jwt';
 
 type StateParams = {
   callbackUrl: string;

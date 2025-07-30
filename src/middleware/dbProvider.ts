@@ -1,8 +1,8 @@
 import { createClient } from '@libsql/client';
-import { drizzle, type LibSQLDatabase } from "drizzle-orm/libsql";
+import { drizzle, type LibSQLDatabase } from 'drizzle-orm/libsql';
 import { env } from 'hono/adapter';
-import { createMiddleware } from "hono/factory";
-import { EnvVars } from "../types";
+import { createMiddleware } from 'hono/factory';
+import { EnvVars } from '../types';
 
 export const dbProvider = createMiddleware<{
   Variables: {
@@ -21,10 +21,10 @@ export const dbProvider = createMiddleware<{
     });
 
     const db = drizzle(client, {
-      casing: "snake_case",
+      casing: 'snake_case',
     });
 
-    c.set("db", db);
+    c.set('db', db);
   }
 
   await next();

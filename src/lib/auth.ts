@@ -1,4 +1,4 @@
-import { encodeBase64urlNoPadding } from "@oslojs/encoding";
+import { encodeBase64urlNoPadding } from '@oslojs/encoding';
 
 /**
  * @see https://lucia-auth.com/sessions/basic#generating-ids-and-secrets
