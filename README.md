@@ -186,7 +186,7 @@ type TokenResponseHeaders = {
 - getting sessions; which sessions?
   - cookies/signed
   - complex state (for github)
-- require tls
+
 - how to make verification (auth) codes single-use?
   - when in token flow to delete
 - make userId required on token generation
@@ -210,6 +210,9 @@ type TokenResponseHeaders = {
 - support other auth flows (generalize implementation)
 - abstract zod issue flattening
 - generating unique user ID values
+- adding error data to www-authenticate header
+- require tls
+  - https://bun.sh/guides/http/tls
 
 ### /authorize
 - support post
