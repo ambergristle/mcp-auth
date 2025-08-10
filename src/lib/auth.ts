@@ -1,29 +1,30 @@
-import { encodeBase64urlNoPadding } from '@oslojs/encoding';
+import type { Context } from 'hono';
+import { getCookie, setCookie } from 'hono/cookie';
+import { isProduction } from './utils';
 
-/**
- * @see https://lucia-auth.com/sessions/basic#generating-ids-and-secrets
- */
-export const generateSecureRandomString = (length: number) => {
-  const alphabet = 'abcdefghijkmnpqrstuvwxyz23456789';
+const OAUTH_STATE_COOKIE_NAME = 'oauth_state';
 
-  const bytes = new Uint8Array(length);
-  crypto.getRandomValues(bytes);
-
-  let result = '';
-  for (let i = 0; i < bytes.length; i++) {
-    result += alphabet[bytes[i] >> 3];
-  }
-
-  return result;
+export const getOAuthStateCookie = (c: Context): string | undefined => {
+  return getCookie(c, OAUTH_STATE_COOKIE_NAME);
 }
 
-/**
- * @see https://www.rfc-editor.org/rfc/rfc7636#section-4.6
- * @param verifier 
- * @returns 
- */
-export const hashCodeVerifier = async (verifier: string): Promise<string> => {
-  const bytes = new TextEncoder().encode(verifier)
-  const hashBuffer = await crypto.subtle.digest('SHA-256', bytes);
-  return encodeBase64urlNoPadding(new Uint8Array(hashBuffer));
+export const deleteOAuthStateCookie = (c: Context): void => {
+  setCookie(c, OAUTH_STATE_COOKIE_NAME, '', {
+    path: '/',
+    secure: isProduction(c),
+    httpOnly: true,
+    sameSite: 'lax',
+    maxAge: 0,
+  });
+}
+
+const tenMinutes = 60 * 10;
+export const setOAuthStateCookie = (c: Context, state: string): void => {
+  setCookie(c, OAUTH_STATE_COOKIE_NAME, state, {
+    path: '/',
+    secure: isProduction(c),
+    httpOnly: true,
+    sameSite: 'lax',
+    maxAge: tenMinutes,
+  });
 }

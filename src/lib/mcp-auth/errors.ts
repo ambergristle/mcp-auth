@@ -67,14 +67,14 @@ type TokenErrorCode =
 type TokenErrorParams = {
   code: TokenErrorCode;
   description?: string;
-  header?: true;
+  header?: boolean;
   // uri?: string;
 }
 
 export class TokenError implements TokenErrorParams {
   code: TokenErrorCode;
   description?: string;
-  header?: true;
+  header?: boolean;
 
   constructor(params: TokenErrorParams) {
     this.code = params.code;

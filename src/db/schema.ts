@@ -8,70 +8,62 @@ import {
 const uuid = () => crypto.randomUUID();
 const now = () => new Date();
 
-const timestamps = {
-  createdAt: integer({ mode: 'timestamp' }).$defaultFn(now),
-  updatedAt: integer({ mode: 'timestamp' }).$defaultFn(now),
-};
-
-export type User = typeof Users.$inferInsert;
-export const Users = sqliteTable('users', {
-  id: text().primaryKey().$defaultFn(uuid),
-  username: text().notNull(),
-  provider: text().notNull(),
-  providerId: text().notNull(), // unique?
-  // email
-  // emailVerified
-  ...timestamps,
-});
-
-export type Session = typeof Sessions.$inferInsert;
-// todo: strict
-export const Sessions = sqliteTable('sessions', {
-  id: text().primaryKey().$defaultFn(uuid),
-  // token or w/e
-  userId: text().references(() => Users.id).notNull(),
-  secretHash: blob().$type<Uint8Array>().notNull(),
-  expiresAt: integer({ mode: 'timestamp' }).notNull(),
-  // ipAddress
-  // userAgent
-  ...timestamps,
-});
-
-// oauth
-
-export const AccessTokens = sqliteTable('access_tokens', {
-  id: text().primaryKey().$defaultFn(uuid),
+export const Clients = sqliteTable('clients', {
   clientId: text().notNull(),
-  userId: text().notNull(),
+  // userId: text().notNull(),
+  scope: text().notNull(),
+  grantTypes: text().notNull(),
+  redirectUris: text(),
+  authMethod: text().notNull().$type<'client_secret_basic' | 'client_secret_post' | 'none'>(),
+  clientSecret: text(),
+  clientSecretExpiresAt: integer(),
+  metadata: text(), // json?
+});
+
+export const Tokens = sqliteTable('tokens', {
+  clientId: text().notNull(),
+  authGrantId: text(),
   scope: text().notNull(),
   accessToken: text().notNull().unique(),
   accessTokenExpiresAt: integer({ mode: 'timestamp' }).notNull(),
+  accessTokenRevoked: integer({ mode: 'boolean' }).default(false),
   refreshToken: text().notNull().unique(),
   refreshTokenExpiresAt: integer({ mode: 'timestamp' }).notNull(),
-  ...timestamps,
+  refreshTokenRevoked: integer({ mode: 'boolean' }).default(false),
+  refreshTokenExchanged: integer({ mode: 'boolean' }).default(false),
 });
 
-export type Client = typeof Clients.$inferSelect;
-export const Clients = sqliteTable('clients', {
+export const AccessTokens = sqliteTable('access_tokens', {
+  clientId: text().notNull(),
+  authGrantId: text(),
+  refreshTokenId: text(),
+  scope: text().notNull(),
+  token: text().notNull().unique(),
+  expiresAt: integer({ mode: 'timestamp' }).notNull(),
+  revoked: integer({ mode: 'boolean' }).default(false),
+});
+
+export const RefreshTokens = sqliteTable('refresh_tokens', {
+  clientId: text().notNull(),
+  clientType: text().notNull(),
+  authGrantId: text().notNull(),
+  refreshTokenId: text(),
+  scope: text().notNull(),
+  token: text().notNull().unique(),
+  expiresAt: integer({ mode: 'timestamp' }).notNull(),
+  revoked: integer({ mode: 'boolean' }).default(false),
+  exchanged: integer({ mode: 'boolean' }).default(false),
+});
+
+export const AuthorizationGrants = sqliteTable('authorization_grants', {
   id: text().primaryKey().$defaultFn(uuid),
   clientId: text().notNull(),
-  userId: text().notNull(),
-  name: text(),
-  logoUri: text(),
-  scope: text(),
-  redirectUris: text().notNull(),
-  type: text().notNull(),
-  authenticationScheme: text().notNull(),
-  clientSecret: text(),
-  disabled: integer({ mode: 'boolean' }).default(false),
-  metadata: text(), // json?
-  ...timestamps,
-});
-
-export const VerificationCodes = sqliteTable('verification_codes', {
-  id: text().primaryKey().$defaultFn(uuid),
+  // userId: text().notNull(),
+  redirectUri: text().notNull(),
+  scope: text().notNull(),
   code: text().notNull(),
-  value: text().notNull(),
-  expiresAt: integer({ mode: 'timestamp' }).notNull(),
-  ...timestamps,
+  codeChallenge: text().notNull(),
+  codeChallengeMethod: text().notNull(),
+  expiresAt: integer().notNull(), // seconds
+  exchanged: integer({ mode: 'boolean' }).default(false),
 });

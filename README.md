@@ -183,50 +183,82 @@ type TokenResponseHeaders = {
 ```
 
 ## Critical
+
 - getting sessions; which sessions?
   - cookies/signed
+    - https://www.rfc-editor.org/info/rfc6265
   - complex state (for github)
 
-- how to make verification (auth) codes single-use?
-  - when in token flow to delete
-- make userId required on token generation
-- add server_error support to errors
-- token rotation/invalidation?
+- return 405 for disallowed methods
+- csrf :: Origin > Referer
+  - if not GET/HEAD (or OPTIONS?) & content is form/plain & origin disallowed
+  - https://github.com/honojs/hono/blob/main/src/middleware/csrf/index.ts
+- standardize cors
+  - https://github.com/honojs/hono/blob/main/src/middleware/cors/index.ts
+
+- require tls
+  - https://bun.sh/guides/http/tls
+
+### Open Questions
+- adding error data to www-authenticate header
+  - this seems non-standard
+  - https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/WWW-Authenticate
+- generating unique user ID values
+  - is uuid the best way?
+- handling non-standard error responses (code)
 - conditionally create refresh token
   - relevant scope?
-- if auth is attempted, but client is public, what to do?
+- strictly speaking, refresh doesn't require client check
+
+#### Access Tokens
 - figure out what client + tokens look like
-- how to check if (refresh) client id matches token client id
-- csrf :: Origin > Referer
+- tokens can be 'reference' or 'self-encoded'
+- introspection: https://datatracker.ietf.org/doc/html/rfc7662
+- token rotation/invalidation?
+  - refresh tokens for public must be sender-constrained or one-time use
+  - https://datatracker.ietf.org/doc/html/draft-ietf-oauth-v2-1-13#section-4.3.1
+- what's the right logic for this?
 
 ## Roadmap
 - token revokation
-- return 405 for disallowed methods
-- figure out cors header sitch
 - configurable PKCE (allow skippable, plain)
+  - PKCE required in OAuth 2.1
+  - https://oauth.net/2.1/#refreshing-tokens
 - internationalize registration
   - https://datatracker.ietf.org/doc/html/rfc7591#section-2.2
 - support software statements
 - support other auth flows (generalize implementation)
-- abstract zod issue flattening
-- generating unique user ID values
-- adding error data to www-authenticate header
-- require tls
-  - https://bun.sh/guides/http/tls
+  - some may be deprecated in OAuth 2.1
+  - https://oauth.net/2/oauth-best-practice/
+- clean up error messages
+- allow refresh token narrowing
+- resource indicators
+  - https://www.rfc-editor.org/rfc/rfc8707.html
+- pass nonce through auth to token?
 
 ### /authorize
 - support post
 - where should disabled client rejection happen?
 - consent, and general junk in verification code value
+  - this is sort of weird, but essentially represents whether to push client to third-party sign-in
 - verify response_type matches registered
   - https://datatracker.ietf.org/doc/html/rfc7591#section-2
 
+### /register
+- validate uri:
+  - client_uri
+  - logo_uri
+  - tos_uri
+  - policy_uri
+  - jwks_uri
+- validate jwks
+
 ### /token
+- allow body data in token endpoint?
 - any reason to read user data into openid token?
+  - session availability in token endpoint? (to get created time)
 - verify that /token grant_type matches registered grant_type
   - https://datatracker.ietf.org/doc/html/rfc7591#section-2
-- session availability in token endpoint? (to get created time)
-- allow body data in token endpoint?
 
 ### /.well-known
 - cors
@@ -246,3 +278,51 @@ type TokenResponseHeaders = {
 ### PKCE
 - more robust?
   - https://github.com/crouchcd/pkce-challenge/blob/master/src/index.ts
+
+
+
+### Register
+- official doesn't have session built-in
+  - better auth does
+- official has basic redirect uri validation baked into schema
+  - better auth has none
+- official has secret expiration option
+  - better auth does not
+- official is software statement-agnostic
+  - better auth ignores
+- neither check jwks/uri confict
+- official uses hex secret
+  - better-auth uses A-z
+- official allows proxy id setting, uses UUID for id
+- official defaults in schema
+  - better auth does inline, includes some redundant/fragile sets
+- official inserts through proxy
+  - better auth does directly
+
+### Authorize
+- official supports post
+  - better auth only supports get
+- official doesn't require redirect uri if registered
+  - better auth does
+- official proxies auth code creation
+  - better auth does directly
+- official uses resource param
+  - better auth does not
+- official checks scopes against registered
+  - better auth checks against supported
+- pkce required by official
+  - optional with better auth
+- official doesn't obviously redirect/resolve
+  - better auth does
+
+### Token
+- official only supports body auth
+  - better auth supports both body + header
+
+#### better auth
+- register
+  - duplicate cors max-age header?
+  - checks implicit stuff which isn't relevant
+- authorize
+  - requires redirect uri, even if registered
+  - allows implicit (validation)
