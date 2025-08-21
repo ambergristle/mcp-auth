@@ -127,13 +127,26 @@ export type Tokens = {
   clientId: string;
   clientType: 'public' | 'confidential';
   authGrantId: string;
-  scopes: string[];
+  grantScopes: string[];
+
+  scopes: string[]; // access and refresh token
+
   accessToken: string;
   // accessTokenRevoked: boolean;
   accessTokenExpiresAt: number;
   refreshToken: string;
   refreshTokenExpiresAt: number;
+
   refreshTokenRevoked: boolean;
-  exchanged: boolean;
-  parentToken?: string;
+}
+
+export type RefreshToken = {
+  clientId: string;
+  clientType: 'public' | 'confidential';
+  authGrantId: string;
+  grantScopes: string[];
+  scopes: string[];
+  token: string;
+  state: 'valid' | 'rotated' | 'revoked';
+  expiresAt: number;
 }

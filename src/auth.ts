@@ -21,9 +21,9 @@ const auth = new Hono()
     adapter: authorizeProvider,
   }))
 
-  .use('/register', authorize({
-    adapter: (c) => {}
-  }))
+  // .use('/register', authorize({
+  //   adapter: (c) => {}
+  // }))
 
   .use('/register', cors({
     methods: ['POST'],
@@ -68,7 +68,7 @@ const auth = new Hono()
       response_types_supported: config.responseTypes,
       response_modes_supported: ['query'],
       token_endpoint_auth_methods_supported: config.tokenAuthMethods,
-      code_challenge_methods_supported: ['S256'], // todo: or plain
+      code_challenge_methods_supported: ['S256'],
     }
 
     return c.json(metadata);

@@ -44,7 +44,7 @@ export class AuthorizationError implements AuthorizationErrorParams {
       redirectTo.searchParams.set('error_description', params.state);
     }
 
-    return c.redirect(redirectTo, 302);
+    return c.redirect(redirectTo, 303);
   }
 
   redirect(c: Context) {

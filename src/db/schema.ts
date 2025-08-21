@@ -20,39 +20,36 @@ export const Clients = sqliteTable('clients', {
   metadata: text(), // json?
 });
 
-export const Tokens = sqliteTable('tokens', {
-  clientId: text().notNull(),
-  authGrantId: text(),
-  scope: text().notNull(),
-  accessToken: text().notNull().unique(),
-  accessTokenExpiresAt: integer({ mode: 'timestamp' }).notNull(),
-  accessTokenRevoked: integer({ mode: 'boolean' }).default(false),
-  refreshToken: text().notNull().unique(),
-  refreshTokenExpiresAt: integer({ mode: 'timestamp' }).notNull(),
-  refreshTokenRevoked: integer({ mode: 'boolean' }).default(false),
-  refreshTokenExchanged: integer({ mode: 'boolean' }).default(false),
-});
+// export const Tokens = sqliteTable('tokens', {
+//   clientId: text().notNull(),
+//   authGrantId: text(),
+//   scope: text().notNull(),
+//   accessToken: text().notNull().unique(),
+//   accessTokenExpiresAt: integer({ mode: 'timestamp' }).notNull(),
+//   accessTokenRevoked: integer({ mode: 'boolean' }).default(false),
+//   refreshToken: text().notNull().unique(),
+//   refreshTokenExpiresAt: integer({ mode: 'timestamp' }).notNull(),
+//   refreshTokenRevoked: integer({ mode: 'boolean' }).default(false),
+//   refreshTokenExchanged: integer({ mode: 'boolean' }).default(false),
+// });
 
 export const AccessTokens = sqliteTable('access_tokens', {
   clientId: text().notNull(),
   authGrantId: text(),
-  refreshTokenId: text(),
   scope: text().notNull(),
   token: text().notNull().unique(),
-  expiresAt: integer({ mode: 'timestamp' }).notNull(),
-  revoked: integer({ mode: 'boolean' }).default(false),
+  expiresAt: integer().notNull(),
+  state: text({ enum: ['valid', 'revoked']}).notNull(),
 });
 
 export const RefreshTokens = sqliteTable('refresh_tokens', {
   clientId: text().notNull(),
-  clientType: text().notNull(),
   authGrantId: text().notNull(),
-  refreshTokenId: text(),
+  grantScope: text().notNull(),
   scope: text().notNull(),
   token: text().notNull().unique(),
-  expiresAt: integer({ mode: 'timestamp' }).notNull(),
-  revoked: integer({ mode: 'boolean' }).default(false),
-  exchanged: integer({ mode: 'boolean' }).default(false),
+  expiresAt: integer().notNull(),
+  state: text({ enum: ['valid', 'rotated', 'revoked']}).notNull(),
 });
 
 export const AuthorizationGrants = sqliteTable('authorization_grants', {

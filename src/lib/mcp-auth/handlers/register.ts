@@ -5,34 +5,43 @@ import { RegistrationError } from '../errors';
 import { generateSecureRandomString, validateRedirectUris } from '../utils';
 import { config } from '../config';
 import { ProviderAdapter, RegisterProvider } from '../provider';
+import { z } from 'zod'
+import { StandardSchemaV1 } from '../standard-schema';
+
+// export const registrationAuth = () => {
+//   const provider = typeof adapter === 'function'
+//     ? adapter(c)
+//     : adapter;
+
+//   // middleware?
+//   const { session } = await getCurrentSession(c);
+//   if (!session) {
+//     // 
+
+//     return c.redirect(config.loginPath, 302);
+//   }
+// }
 
 type RegisterHandlerOptions = {
   adapter: ProviderAdapter<RegisterProvider>;
+  // schema: StandardSchemaV1<z.infer<typeof ZRegistrationRequestParams>>;
+  // ids
   clientSecretLifetimeSeconds?: number;
   parseSoftwareStatement?: (softwareStatement: string) => MaybePromise<Omit<ClientMetadata, 'software_statement'>>;
 }
 
 // todo: register middleware
-export const handleRegister = <E extends Env>({
+export const handleRegister = ({
   adapter,
+  // schema,
   clientSecretLifetimeSeconds,
   parseSoftwareStatement,
-}: RegisterHandlerOptions): Handler<E> => {
+}: RegisterHandlerOptions): Handler => {
   return async (c) => {
     try {
-      //
       const provider = typeof adapter === 'function'
         ? adapter(c)
         : adapter;
-
-      // middleware?
-      const { session } = await getCurrentSession(c);
-      if (!session) {
-        // 
-
-        return c.redirect(config.loginPath, 302);
-      }
-      //
 
       // parse request data to ensure it meets minimum data type requirements
       // using zod strips unknown keys by default
@@ -40,11 +49,22 @@ export const handleRegister = <E extends Env>({
       if (!result.success) {
         throw new RegistrationError({
           code: 'invalid_client_metadata',
-          description
+          description: JSON.stringify(result.error, null, 2),
         })
       }
 
+      // const result = await schema['~standard'].validate(await c.req.json());
+      // if (result.issues) {
+      //   throw new RegistrationError({
+      //     code: 'invalid_client_metadata',
+      //     description
+      //   })
+      // }
+
+      // #region Request Validation
+
       const clientMetadata = result.data;
+      // const clientMetadata = result.value;
       if (clientMetadata.software_statement) {
         // a parser is required to support software statements
         if (!parseSoftwareStatement) {
@@ -58,12 +78,6 @@ export const handleRegister = <E extends Env>({
         // metadata included in a software statement has priority
         Object.assign(clientMetadata, secureMetadata);
       }
-
-      // #region
-
-      const clientType = clientMetadata.token_endpoint_auth_method === 'none'
-        ? 'public'
-        : 'confidential';
 
       if (clientMetadata.grant_types.includes('authorization_code')) {
         if (!clientMetadata.response_types.includes('code')) {
@@ -90,6 +104,10 @@ export const handleRegister = <E extends Env>({
         }
       }
 
+      const clientType = clientMetadata.token_endpoint_auth_method === 'none'
+        ? 'public'
+        : 'confidential';
+
       if (clientMetadata.grant_types.includes('client_credentials') && clientType === 'public') {
         throw new RegistrationError({
           code: 'invalid_client_metadata',
@@ -108,7 +126,7 @@ export const handleRegister = <E extends Env>({
 
       // #endregion
 
-      // #region
+      // #region Validate OAuth Scopes
 
       let scopes: string[];
       if (!clientMetadata.scope) {
@@ -151,6 +169,7 @@ export const handleRegister = <E extends Env>({
           client_secret,
           client_secret_expires_at,
         }),
+        ...clientMetadata,
         grant_types: Array.from(new Set(clientMetadata.grant_types)),
         response_types: Array.from(new Set(clientMetadata.response_types)),
         scope: scopes.join(' '),
@@ -171,3 +190,29 @@ export const handleRegister = <E extends Env>({
     }
   }
 }
+
+// const whatever = (redirectUris: string[]) => {
+
+//   const redirectUrls = redirectUris.map((uri) => new URL(uri))
+
+//   const maybeUris = [
+//     // clientMetadata.redirect_uris
+//     clientMetadata.client_uri,
+//     clientMetadata.jwks_uri,
+//     clientMetadata.logo_uri,
+//     clientMetadata.tos_uri,
+//     clientMetadata.policy_uri,
+//   ];
+
+  
+//   for (const uri in maybeUris) {
+//     if (!uri) {
+//       continue;
+//     }
+
+//     const url = new URL(uri);
+//     const valid = redirectUrls.some((rurl) => {
+//       return url.protocol === rurl.protocol && url.host !== rurl.host;
+//     })
+//   }
+// }

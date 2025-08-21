@@ -34,7 +34,7 @@ export const handleAuthorize = ({
       if (!result.success) {
         throw new AuthorizationError(config.errorUrl, {
           code: 'invalid_request',
-          description
+          description: JSON.stringify(result.error, null, 2),
         });
       }
 
@@ -55,7 +55,7 @@ export const handleAuthorize = ({
       //   });
       // }
 
-      if (!client.redirectUris) {
+      if (!client.redirectUris?.length) {
         throw new AuthorizationError(config.errorUrl, {
           code: 'unauthorized_client',
         })
@@ -92,7 +92,7 @@ export const handleAuthorize = ({
       if (!result.success) {
         throw new AuthorizationError(redirectUri, {
           code: 'invalid_request',
-          description
+          description: JSON.stringify(result.error, null, 2),
         });
       }
 
@@ -130,8 +130,6 @@ export const handleAuthorize = ({
         expiresAt,
         exchanged: false,
         // userId: session.user.id,
-        // authTime: session.session.createdAt.getTime(),
-        // nonce: query.nonce,
       });
 
       const redirectUriWithCode = new URL(redirectUri);
@@ -141,7 +139,7 @@ export const handleAuthorize = ({
         redirectUriWithCode.searchParams.set('state', state);
       }
 
-      return c.redirect(redirectUriWithCode, 302);
+      return c.redirect(redirectUriWithCode, 303);
 
     } catch (cause) {
       if (cause instanceof AuthorizationError) {
@@ -150,7 +148,7 @@ export const handleAuthorize = ({
 
       return AuthorizationError.redirect(c, config.errorUrl, {
         code: 'server_error'
-      })
+      });
     }
   }
 }

@@ -6,6 +6,7 @@ import type {
   ClientRegistrationData,
   MaybePromise,
   Nullable,
+  RefreshToken,
   RegisteredClientMetadata,
   Tokens,
 } from './types';
@@ -28,13 +29,14 @@ export type AuthorizeProvider = {
 }
 
 export type RegisterProvider = {
-  registerClient: (clientMetadata: ClientRegistrationData) => MaybePromise<RegisteredClientMetadata>;
+  registerClient: (clientMetadata: RegisteredClientMetadata) => MaybePromise<RegisteredClientMetadata>;
 }
 
 export type TokenProvider = {
   getAuthorizationGrant: (authorizationCode: string) => MaybePromise<Nullable<AuthorizationGrant>>;
-  // invalidateAuthorizationGrant: (id: string) => MaybePromise<void>;
-  getTokens: (refreshToken: string) => MaybePromise<Nullable<Tokens>>;
+  invalidateAuthorizationGrant: (id: string) => MaybePromise<void>;
+  getRefreshToken: (refreshToken: string) => MaybePromise<Nullable<RefreshToken>>;
+  invalidateGrantTokens: (authGrantId: string) => MaybePromise<void>;
   exchangeAuthorizationCode: (tokenData: {
     clientId: string;
     authGrantId: string;
@@ -45,10 +47,11 @@ export type TokenProvider = {
     scopes: string[];
   }) => MaybePromise<{ accessToken: string; }>;
   exchangeRefreshToken: (tokenData: {
+    token: string;
     clientId: string;
     authGrantId: string;
-    refreshToken: string;
     scopes: string[];
+    grantScopes: string[];
   }) => MaybePromise<{ accessToken: string; refreshToken: string }>;
 }
 

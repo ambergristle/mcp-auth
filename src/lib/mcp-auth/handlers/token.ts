@@ -25,7 +25,7 @@ export const handleToken = ({
       if (!result.success) {
         throw new TokenError({
           code: 'invalid_request',
-          description
+          description: JSON.stringify(result.error, null, 2),
         });
       }
   
@@ -74,14 +74,6 @@ export const handleToken = ({
               description: 'expired grant',
             });
           }
-
-          if (authorizationGrant.exchanged) {
-            // todo: security
-            throw new TokenError({
-              code: 'invalid_grant',
-              description: 'grant has already been exchanged',
-            });
-          }
   
           // redirect_uri, if provided, must match that used for /authorize request
           if (redirect_uri && redirect_uri !== authorizationGrant.redirectUri) {
@@ -91,17 +83,28 @@ export const handleToken = ({
             });
           }
   
+          // narrower scope can be requested, default to granted scopes
           scopes = scope
             ? validateScopes(scope, authorizationGrant.scopes)
             : authorizationGrant.scopes;
   
-          // PKCE check
-          // recommended
+          // S256 challenge_method required by implementation
           const challenge = await hashCodeVerifier(code_verifier);
           if (challenge !== authorizationGrant.codeChallenge) {
             throw new TokenError({
               code: 'invalid_request',
               description: 'invalid code_verifier',
+            });
+          }
+
+          // tokens should be revoked for reused auth codes
+          // only if rest of request is valid
+          if (authorizationGrant.exchanged) {
+            await provider.invalidateGrantTokens(authorizationGrant.id);
+            
+            throw new TokenError({
+              code: 'invalid_grant',
+              description: 'grant has already been exchanged',
             });
           }
   
@@ -129,6 +132,7 @@ export const handleToken = ({
             });
           }
   
+          // narrower scope can be requested, default to registered scopes
           scopes = scope
             ? validateScopes(scope, client.scopes)
             : client.scopes;
@@ -145,7 +149,7 @@ export const handleToken = ({
         case 'refresh_token': {
           const { refresh_token, scope } = result.data;
   
-          const tokens = await provider.getTokens(refresh_token)
+          const tokens = await provider.getRefreshToken(refresh_token)
   
           if (!tokens) {
             throw new TokenError({
@@ -154,51 +158,49 @@ export const handleToken = ({
             });
           }
 
-          // todo: client_id
           if (client) {
-            // We know client authentication has been checked
+            // client_id was available; client either authenticated or know to be 'public'
             if (client.clientId !== tokens.clientId) {
               throw new TokenError({
                 code: 'invalid_grant',
               });
             }
+            // no client_id in request, verify that client is public
           } else if (tokens.clientType === 'confidential') {
             throw new TokenError({
               code: 'invalid_grant',
             });
           }
   
-          if (tokens.refreshTokenRevoked) {
-            // todo: security
+          // either rotated or revoked
+          if (tokens.state !== 'valid') {
+            await provider.invalidateGrantTokens(tokens.authGrantId);
+
             throw new TokenError({
               code: 'invalid_grant',
-              description: 'refresh_token revoked',
+              description: 'invalid refresh_token',
             });
           }
   
-          if (tokens.exchanged) {
-            // todo: security
-            throw new TokenError({
-              code: 'invalid_grant',
-              description: 'refresh_token rotated',
-            });
-          }
-  
-          if (tokens.refreshTokenExpiresAt < Date.now()) {
+          if (tokens.expiresAt < Date.now()) {
             throw new TokenError({
               code: 'invalid_grant',
               description: 'refresh_token expired',
             });
           }
   
-          scopes = tokens.scopes;
+          scopes = scope
+            ? validateScopes(scope, tokens.grantScopes)
+            : tokens.grantScopes;
+
           // rotation is only strictly necessary if no auth
           ({ accessToken, refreshToken } = await provider.exchangeRefreshToken({
+            token: tokens.token,
             clientId: tokens.clientId,
             // userId: tokens.userId,
-            scopes,
             authGrantId: tokens.authGrantId,
-            parentToken: tokens.refreshToken,
+            grantScopes: tokens.grantScopes,
+            scopes,
           }));
   
           break;
@@ -214,7 +216,7 @@ export const handleToken = ({
       return c.json({
         access_token: accessToken,
         token_type: 'Bearer',
-        expires_in: config.accessTokenExpiresIn, // todo: /1000?
+        expires_in: Math.floor(config.accessTokenExpiresIn / 1000),
         ...(refreshToken && {
           refresh_token: refreshToken,
         }),

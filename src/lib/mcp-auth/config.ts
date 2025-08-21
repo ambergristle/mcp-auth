@@ -12,6 +12,7 @@ type Config = {
   responseTypes: OAuthResponseType[];
   authCodeExpiresIn: number;
   accessTokenExpiresIn: number;
+  refreshTokenExpiresIn: number;
 }
 
 export const config: Config = {
@@ -34,4 +35,5 @@ export const config: Config = {
   ],
   authCodeExpiresIn: 0,
   accessTokenExpiresIn: 0,
+  refreshTokenExpiresIn: 0,
 };
